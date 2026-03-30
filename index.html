@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Ultimate Hacker Music Lab</title>
+
+<style>
+body {
+  background:black;
+  color:lime;
+  text-align:center;
+  font-family:monospace;
+}
+
+input, button {
+  margin:8px;
+}
+
+.slider {
+  width:200px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>◥HΛCKΞR K!NG◤ Ultimate Studio</h2>
+<p>By Muhammad Jameer</p>
+
+<h3>🎵 Upload Song</h3>
+<input type="file" id="song">
+
+<h3>🎤 Upload / Record Voice</h3>
+<input type="file" id="voice"><br>
+<button onclick="startRec()">Start Recording</button>
+<button onclick="stopRec()">Stop Recording</button>
+
+<h3>🎚 Controls</h3>
+
+Song Volume<br>
+<input type="range" id="songVol" class="slider" min="0" max="2" step="0.1" value="1"><br>
+
+Voice Volume<br>
+<input type="range" id="voiceVol" class="slider" min="0" max="2" step="0.1" value="1"><br>
+
+Pitch<br>
+<input type="range" id="pitch" class="slider" min="0.5" max="2" step="0.1" value="1"><br>
+
+Speed<br>
+<input type="range" id="speed" class="slider" min="0.5" max="2" step="0.1" value="1"><br>
+
+Bass<br>
+<input type="range" id="bass" class="slider" min="-30" max="30" value="0"><br>
+
+Treble<br>
+<input type="range" id="treble" class="slider" min="-30" max="30" value="0"><br>
+
+Echo<br>
+<input type="range" id="echo" class="slider" min="0" max="1" step="0.1"><br>
+
+<br>
+<button onclick="playMix()">▶ Play</button>
+<button onclick="download()">⬇ Download</button>
+
+<audio id="output" controls></audio>
+
+<script>
+let ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+let songAudio = new Audio();
+let voiceAudio = new Audio();
+
+let mediaRecorder;
+let chunks = [];
+
+document.getElementById("song").onchange = e => {
+  songAudio.src = URL.createObjectURL(e.target.files[0]);
+};
+
+document.getElementById("voice").onchange = e => {
+  voiceAudio.src = URL.createObjectURL(e.target.files[0]);
+};
+
+/* RECORD */
+async function startRec(){
+  let stream = await navigator.mediaDevices.getUserMedia({audio:true});
+  mediaRecorder = new MediaRecorder(stream);
+
+  mediaRecorder.ondataavailable = e => chunks.push(e.data);
+
+  mediaRecorder.onstop = e => {
+    let blob = new Blob(chunks);
+    voiceAudio.src = URL.createObjectURL(blob);
+  };
+
+  mediaRecorder.start();
+}
+
+function stopRec(){
+  mediaRecorder.stop();
+}
+
+/* PLAY MIX */
+function playMix(){
+
+  let songVol = document.getElementById("songVol").value;
+  let voiceVol = document.getElementById("voiceVol").value;
+
+  let pitch = document.getElementById("pitch").value;
+  let speed = document.getElementById("speed").value;
+
+  let bassVal = document.getElementById("bass").value;
+  let trebleVal = document.getElementById("treble").value;
+  let echoVal = document.getElementById("echo").value;
+
+  let songSrc = ctx.createMediaElementSource(songAudio);
+  let voiceSrc = ctx.createMediaElementSource(voiceAudio);
+
+  let gainSong = ctx.createGain();
+  gainSong.gain.value = songVol;
+
+  let gainVoice = ctx.createGain();
+  gainVoice.gain.value = voiceVol;
+
+  let bass = ctx.createBiquadFilter();
+  bass.type="lowshelf";
+  bass.gain.value = bassVal;
+
+  let treble = ctx.createBiquadFilter();
+  treble.type="highshelf";
+  treble.gain.value = trebleVal;
+
+  let delay = ctx.createDelay();
+  delay.delayTime.value = echoVal;
+
+  voiceAudio.playbackRate = pitch;
+  songAudio.playbackRate = speed;
+
+  voiceSrc.connect(bass);
+  bass.connect(treble);
+  treble.connect(delay);
+  delay.connect(gainVoice);
+
+  songSrc.connect(gainSong);
+
+  gainVoice.connect(ctx.destination);
+  gainSong.connect(ctx.destination);
+
+  voiceAudio.play();
+  songAudio.play();
+}
+
+/* DOWNLOAD */
+function download(){
+  alert("Browser direct mixed audio download limited hai 😅\nNext version me full export system bana dunga 🔥");
+}
+</script>
+
+</body>
+  </html>
